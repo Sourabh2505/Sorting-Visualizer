@@ -12,7 +12,7 @@ test('UI state transitions in a simulated DOM',()=>{
  const document={getElementById:i=>el[i],createElement:()=>new El(),querySelectorAll:()=>el['code-lines'].children,documentElement:root,addEventListener:()=>{}};
  let timers=[];const context=vm.createContext({document,window:{SortLab:require('../scripts/sort-algorithms.js'),SortLabHelpers:require('../scripts/helper.js')},setTimeout:f=>(timers.push(f),timers.length),clearTimeout:()=>{timers=[]},localStorage:{getItem:()=>null,setItem:()=>{}}});
  vm.runInContext(read('scripts/app.js'),context);
- assert.equal(el.chart.children.length,32);assert.equal(el["number-panel"].hidden,true);
+ assert.equal(el.chart.children.length,32);assert.equal(el["number-panel"].hidden,true);assert.equal(el["pivot-settings"].hidden,true);assert.equal(el["heap-tree"].hidden,true);
  el.custom.value='9,2,4,1,7';el.apply.click();assert.equal(el.chart.children.length,5);el.next.click();assert.match(el['step-text'].textContent,/Step 1 of/);
  assert.equal(el["number-panel"].hidden,false);
  const values=()=>el["number-grid"].children.map(slot=>slot.children[1].textContent);
@@ -20,7 +20,12 @@ test('UI state transitions in a simulated DOM',()=>{
  assert.deepEqual(values(),[2,9,4,1,7]);assert.match(el["number-grid"].children[0].children[1].lastAnimation[0].transform,/48px/);
  el.back.click();assert.deepEqual(values(),[9,2,4,1,7]);assert.match(el["number-action"].textContent,/Undo swap/);el.back.click();assert.match(el['step-text'].textContent,/Step 0 of/);
  el.play.click();assert.equal(el['status-text'].textContent,'Sorting');timers.shift()();el.play.click();assert.equal(el['status-text'].textContent,'Paused');assert.equal(timers.length,0);el.reset.click();
- for(const id of ['bubble','selection','insertion','merge','quick']){el.algorithms.children.find(b=>b.dataset.algorithm===id).click();el.play.click();let guard=0;while(timers.length&&guard++<5000)timers.shift()();assert.equal(el['status-text'].textContent,'Complete');assert.equal(el.chart.attrs['aria-label'],'Array: 1, 2, 4, 7, 9');assert.equal(el['sorted-count'].textContent,'5 / 5');}
+ for(const id of ['bubble','selection','insertion','merge','quick','heap']){el.algorithms.children.find(b=>b.dataset.algorithm===id).click();el.play.click();let guard=0;while(timers.length&&guard++<5000)timers.shift()();assert.equal(el['status-text'].textContent,'Complete');assert.equal(el.chart.attrs['aria-label'],'Array: 1, 2, 4, 7, 9');assert.equal(el['sorted-count'].textContent,'5 / 5');}
+ assert.equal(el["heap-tree"].hidden,false);assert.match(el["context-detail"].textContent,/Active heap: 0/);
+ el.algorithms.children.find(b=>b.dataset.algorithm==="quick").click();assert.equal(el["pivot-settings"].hidden,false);assert.equal(el["heap-tree"].hidden,true);
+ el["pivot-strategy"].value="first";el["pivot-strategy"].listeners.change();assert.deepEqual(values(),[9,2,4,1,7]);el.next.click();assert.match(el["context-detail"].textContent,/Pivot 9/);assert.match(el.chart.children[0].className,/pivot/);
+ el.next.click();assert.match(el["context-detail"].textContent,/index 4/);
+ el.back.click();assert.match(el["context-detail"].textContent,/index 0/);
  el.reset.click();assert.equal(el.chart.attrs['aria-label'],'Array: 9, 2, 4, 1, 7');assert.deepEqual(values(),[9,2,4,1,7]);
  el.custom.value='7,7,1,1,9';el.apply.click();assert.deepEqual(values(),[7,7,1,1,9]);
  el.generate.click();assert.equal(el["number-panel"].hidden,true);assert.equal(el["number-grid"].children.length,0);assert.equal(el.custom.value,"");

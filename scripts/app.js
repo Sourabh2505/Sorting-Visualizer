@@ -1,20 +1,20 @@
 "use strict";
-const {algorithms,buildTrace}=window.SortLab;
+const {algorithms,pivotStrategies,buildTrace}=window.SortLab;
 const {generateArray,parseArray}=window.SortLabHelpers;
 const $=id=>document.getElementById(id);
 const speedLevels=[.25,.5,.75,1,2,4,8];
-let algorithm="bubble",source=generateArray(32,"random"),frames=[],cursor=0,running=false,timer=null,bars=[],customMode=false,numberTiles=[],previousCursor=null,tileAnimations=[];
+let algorithm="bubble",pivotStrategy="last",source=generateArray(32,"random"),frames=[],cursor=0,running=false,timer=null,bars=[],customMode=false,numberTiles=[],previousCursor=null,tileAnimations=[];
 const number=v=>v.toLocaleString();
 function prepare(){
- pause();cancelTileAnimations();previousCursor=null;cursor=0;frames=buildTrace(source,algorithm);const chart=$("chart");chart.replaceChildren();chart.classList.toggle("dense",source.length>22);bars=source.map(()=>{const bar=document.createElement("div");bar.className="bar";const label=document.createElement("span");bar.append(label);chart.append(bar);return bar;});prepareNumberTiles();updateGuide();render();
+ pause();cancelTileAnimations();previousCursor=null;cursor=0;frames=buildTrace(source,algorithm,{pivotStrategy});const chart=$("chart");chart.replaceChildren();chart.classList.toggle("dense",source.length>22);bars=source.map(()=>{const bar=document.createElement("div");bar.className="bar";const label=document.createElement("span");bar.append(label);chart.append(bar);return bar;});prepareNumberTiles();updateGuide();render();
 }
 function render(){
  const f=frames[cursor],last=frames.length-1,percent=last?Math.round(100*cursor/last):100;
  const maximum=Math.max(...source,1);
  const done=new Set(f.done),active=new Set(f.indices);
- f.values.forEach((value,i)=>{const bar=bars[i];bar.style.setProperty("--height",Math.max(1.2,100*value/maximum)+"%");bar.className="bar "+(active.has(i)&&f.kind!=="done"?f.kind:done.has(i)?"done":"");bar.firstChild.textContent=value;bar.title="Position "+(i+1)+": "+value;});
+ f.values.forEach((value,i)=>{const bar=bars[i];bar.style.setProperty("--height",Math.max(1.2,100*value/maximum)+"%");bar.className="bar "+frameClass(f,i,active,done);bar.firstChild.textContent=value;bar.title="Position "+(i+1)+": "+value;});
  $("chart").setAttribute("aria-label","Array: "+f.values.join(", "));
- renderNumberTiles(f);
+ renderNumberTiles(f);renderAlgorithmContext(f,active,done);
  $("comparisons").textContent=number(f.comparisons);$("swaps").textContent=number(f.swaps);$("writes").textContent=number(f.writes);$("sorted-count").textContent=f.done.length+" / "+source.length;
  $("array-caption").textContent=source.length+" elements";$("progress-fill").style.width=percent+"%";$("step-text").textContent="Step "+number(cursor)+" of "+number(last);$("progress-text").textContent=percent+"%";
  $("operation").textContent=f.message;
@@ -23,6 +23,47 @@ function render(){
  $("play").textContent=running?"Ⅱ Pause":cursor===last?"↻ Replay":cursor===0?"▶ Start sorting":"▶ Resume";
  $("back").disabled=cursor===0||running;$("next").disabled=cursor===last||running;
  document.querySelectorAll("#code-lines li").forEach((li,i)=>li.classList.toggle("active",i===f.line));
+}
+function frameClass(f,i,active,done){
+ if(done.has(i))return "done";
+ if(active.has(i)&&f.kind==="change")return "change";
+ if(f.pivot?.index===i)return "pivot";
+ return active.has(i)&&f.kind!=="done"?f.kind:"";
+}
+const pivotHints={
+ last:"Use the last element of every partition. Can be inefficient on sorted input.",
+ first:"Use the first element of every partition. Can be inefficient on sorted input.",
+ middle:"Use the middle index of every partition.",
+ random:"Choose a random index in each partition. Replay keeps the same recorded choices.",
+ median:"Use the median value among the first, middle and last elements; candidate comparisons count toward the total."
+};
+function renderAlgorithmContext(f,active,done){
+ const context=$("algorithm-context"),tree=$("heap-tree");
+ context.hidden=algorithm!=="quick"&&algorithm!=="heap";tree.hidden=algorithm!=="heap";
+ if(algorithm==="quick"){
+  $("context-label").textContent="Pivot strategy";
+  $("context-value").textContent=pivotStrategies[pivotStrategy];
+  $("context-detail").textContent=f.pivot?"Pivot "+f.pivot.value+" · index "+f.pivot.index:"Awaiting next partition";
+  if(cursor===frames.length-1)$("context-detail").textContent="All partitions finalized";
+ }else if(algorithm==="heap"){
+  $("context-label").textContent="Heap phase";$("context-value").textContent=f.heap.phase;
+  $("context-detail").textContent="Active heap: "+f.heap.size+" · Sorted: "+f.done.length;
+  const limit=Math.min(31,f.heap.size),levels=$("heap-levels");
+  $("heap-tree-count").textContent=limit<f.heap.size?"First "+limit+" of "+f.heap.size+" nodes":f.heap.size+" nodes";
+  if(!limit){const text=document.createElement("p");text.textContent="Heap exhausted — all elements are sorted.";levels.replaceChildren(text);return;}
+  const rows=[];
+  for(let start=0,width=1;start<limit;start+=width,width*=2){
+   const row=document.createElement("div");row.className="heap-row";row.style.setProperty("--columns",width);
+   for(let k=0;k<width;k++){
+    const i=start+k,node=document.createElement("div");
+    if(i>=limit){node.className="heap-node empty";row.append(node);continue;}
+    node.className="heap-node "+frameClass(f,i,active,done);node.title="Index "+i+": "+f.values[i]+(i?" · Parent index "+Math.floor((i-1)/2):" · Root");
+    const value=document.createElement("span");value.textContent=f.values[i];const idx=document.createElement("small");idx.textContent="#"+i;node.append(value,idx);row.append(node);
+   }
+   rows.push(row);
+  }
+  levels.replaceChildren(...rows);
+ }
 }
 function cancelTileAnimations(){
  for(const animation of tileAnimations)animation.cancel();
@@ -64,7 +105,7 @@ function renderNumberTiles(f){
  const swapped=motion?.type==="swap"&&moved?new Set([motion.from,motion.to]):null;
  const writeTarget=motion?.type==="write"&&moved?motion.to:-1;
  numberTiles.forEach((tile,i)=>{
-  tile.textContent=f.values[i];tile.className="number-tile "+(swapped?.has(i)||i===writeTarget?"change":active.has(i)&&f.kind!=="done"?f.kind:done.has(i)?"done":"");
+  tile.textContent=f.values[i];tile.className="number-tile "+(swapped?.has(i)||i===writeTarget?"change":frameClass(f,i,active,done));
   tile.setAttribute("aria-label","Index "+i+": "+f.values[i]);
  });
  $("number-grid").setAttribute("aria-label","Current array: "+f.values.join(", "));
@@ -80,7 +121,7 @@ function renderNumberTiles(f){
  previousCursor=cursor;
 }
 function updateGuide(){
- const a=algorithms[algorithm];$("chart-title").textContent=a.name;$("guide-title").textContent=a.name;$("guide-description").textContent=a.description;
+ const a=algorithms[algorithm];$("pivot-settings").hidden=algorithm!=="quick";$("pivot-strategy").value=pivotStrategy;$("pivot-hint").textContent=pivotHints[pivotStrategy];$("chart-title").textContent=a.name;$("guide-title").textContent=a.name;$("guide-description").textContent=a.description;
  for(const k of ["best","average","worst","space"])$(k).textContent=a[k];
  $("guide-tags").replaceChildren(...a.tags.map(t=>{const span=document.createElement("span");span.textContent=t;return span;}));
  $("code-lines").replaceChildren(...a.code.map(t=>{const li=document.createElement("li");li.textContent=t;return li;}));
@@ -93,6 +134,7 @@ function step(delta){pause();cursor=Math.max(0,Math.min(frames.length-1,cursor+d
 function regenerate(){customMode=false;$("custom").value="";source=generateArray(Number($("size").value),$("preset").value);$("custom-error").textContent="";prepare();}
 function applyCustom(){if(!$("custom").value.trim()){if(customMode)regenerate();else $("custom-error").textContent="";return;}try{source=parseArray($("custom").value);customMode=true;$("size").value=source.length;$("size-value").textContent=source.length;$("custom-error").textContent="";prepare();}catch(e){$("custom-error").textContent=e.message;}}
 for(const [id,a] of Object.entries(algorithms)){const b=document.createElement("button");b.className="algorithm-btn";b.type="button";b.dataset.algorithm=id;const name=document.createElement("strong");name.textContent=a.name;const avg=document.createElement("small");avg.textContent="Avg. "+a.average;b.append(name,avg);b.addEventListener("click",()=>{algorithm=id;prepare();});$("algorithms").append(b);}
+$("pivot-strategy").addEventListener("change",()=>{const value=$("pivot-strategy").value;if(!Object.hasOwn(pivotStrategies,value))return;pivotStrategy=value;if(algorithm==="quick")prepare();});
 $("play").addEventListener("click",toggle);$("back").addEventListener("click",()=>step(-1));$("next").addEventListener("click",()=>step(1));$("reset").addEventListener("click",()=>{pause();cursor=0;render();});$("generate").addEventListener("click",regenerate);$("preset").addEventListener("change",regenerate);
 $("size").addEventListener("input",()=>{$("size-value").textContent=$("size").value;});$("size").addEventListener("change",regenerate);
 $("speed").addEventListener("input",()=>{$("speed-value").textContent=speedLevels[Number($("speed").value)]+"×";});

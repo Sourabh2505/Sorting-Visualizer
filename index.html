@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#10141e">
-  <meta name="description" content="Explore five sorting algorithms with interactive animations, live metrics, and step-by-step explanations.">
+  <meta name="description" content="Explore six sorting algorithms with interactive animations, live metrics, and step-by-step explanations.">
   <title>SortLab — Sorting Visualizer</title>
   <link rel="stylesheet" href="./css/style.css">
   <script defer src="./scripts/sort-algorithms.js"></script>
@@ -22,8 +22,10 @@
     <div class="workspace-grid">
       <section class="card visual-card" aria-label="Sorting visualization">
         <div class="chart-header"><div><span class="eyebrow">VISUALIZATION</span><h2 id="chart-title">Bubble Sort</h2></div><span class="status" id="status" role="status"><span class="status-dot"></span><span id="status-text">Ready</span></span></div>
+        <div id="algorithm-context" class="algorithm-context" hidden><span id="context-label"></span><strong id="context-value"></strong><span id="context-detail"></span></div>
         <div class="chart-wrap"><div class="chart-grid" aria-hidden="true"></div><div class="chart" id="chart" aria-label="Array of bars" role="img"></div></div>
         <div class="chart-footer"><div class="legend"><span><i class="plain"></i>Unsorted</span><span><i class="compare"></i>Comparing</span><span><i class="change"></i>Moving</span><span><i class="pivot"></i>Selected</span><span><i class="done"></i>Sorted</span></div><span id="array-caption">32 elements</span></div>
+        <details id="heap-tree" class="heap-tree" hidden><summary>Max-heap tree <span id="heap-tree-count"></span></summary><p class="hint">Active heap nodes only; the sorted suffix stays in the bar chart. Each number is labeled with its array index.</p><div id="heap-levels" class="heap-levels" aria-label="Heap tree levels"></div></details>
         <section id="number-panel" class="number-panel" hidden aria-label="Custom array visualization">
           <div class="number-header"><div><h3>Number movement</h3><p>Watch the actual values move between indexed positions.</p></div><span id="number-source" class="number-source">Custom array</span></div>
           <div id="number-buffer" class="number-buffer" hidden><span>Merge buffer</span><strong id="buffer-value"></strong><span id="buffer-target"></span></div>
@@ -37,6 +39,7 @@
       </section>
       <aside class="card controls" aria-label="Visualization settings">
         <h2>Configure</h2>
+        <div class="setting pivot-settings" id="pivot-settings" hidden><label for="pivot-strategy">Quick Sort pivot</label><select id="pivot-strategy"><option value="last">Last element</option><option value="first">First element</option><option value="middle">Middle element</option><option value="random">Random element</option><option value="median">Median of three</option></select><p class="hint" id="pivot-hint">Use the last element of each partition.</p></div>
         <div class="setting"><label for="preset">Array pattern</label><select id="preset"><option value="random">Random</option><option value="reversed">Descending</option><option value="nearly">Nearly sorted</option><option value="few">Few unique values</option><option value="sorted">Already sorted</option></select></div>
         <div class="setting"><div class="label-row"><label for="size">Array size</label><output id="size-value" for="size">32</output></div><input type="range" id="size" min="5" max="100" value="32"><div class="range-ends"><span>5</span><span>100</span></div></div>
         <div class="setting"><div class="label-row"><label for="speed">Animation speed</label><output id="speed-value" for="speed">1×</output></div><input type="range" id="speed" min="0" max="6" value="3"><div class="range-ends"><span>Slower</span><span>Faster</span></div></div>
