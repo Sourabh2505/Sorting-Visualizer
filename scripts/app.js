@@ -3,10 +3,10 @@ const {algorithms,buildTrace}=window.SortLab;
 const {generateArray,parseArray}=window.SortLabHelpers;
 const $=id=>document.getElementById(id);
 const speedLevels=[.25,.5,.75,1,2,4,8];
-let algorithm="bubble",source=generateArray(32,"random"),frames=[],cursor=0,running=false,timer=null,bars=[];
+let algorithm="bubble",source=generateArray(32,"random"),frames=[],cursor=0,running=false,timer=null,bars=[],customMode=false,numberTiles=[],previousCursor=null,tileAnimations=[];
 const number=v=>v.toLocaleString();
 function prepare(){
- pause();cursor=0;frames=buildTrace(source,algorithm);const chart=$("chart");chart.replaceChildren();chart.classList.toggle("dense",source.length>22);bars=source.map(()=>{const bar=document.createElement("div");bar.className="bar";const label=document.createElement("span");bar.append(label);chart.append(bar);return bar;});render();updateGuide();
+ pause();cancelTileAnimations();previousCursor=null;cursor=0;frames=buildTrace(source,algorithm);const chart=$("chart");chart.replaceChildren();chart.classList.toggle("dense",source.length>22);bars=source.map(()=>{const bar=document.createElement("div");bar.className="bar";const label=document.createElement("span");bar.append(label);chart.append(bar);return bar;});prepareNumberTiles();updateGuide();render();
 }
 function render(){
  const f=frames[cursor],last=frames.length-1,percent=last?Math.round(100*cursor/last):100;
@@ -14,6 +14,7 @@ function render(){
  const done=new Set(f.done),active=new Set(f.indices);
  f.values.forEach((value,i)=>{const bar=bars[i];bar.style.setProperty("--height",Math.max(1.2,100*value/maximum)+"%");bar.className="bar "+(active.has(i)&&f.kind!=="done"?f.kind:done.has(i)?"done":"");bar.firstChild.textContent=value;bar.title="Position "+(i+1)+": "+value;});
  $("chart").setAttribute("aria-label","Array: "+f.values.join(", "));
+ renderNumberTiles(f);
  $("comparisons").textContent=number(f.comparisons);$("swaps").textContent=number(f.swaps);$("writes").textContent=number(f.writes);$("sorted-count").textContent=f.done.length+" / "+source.length;
  $("array-caption").textContent=source.length+" elements";$("progress-fill").style.width=percent+"%";$("step-text").textContent="Step "+number(cursor)+" of "+number(last);$("progress-text").textContent=percent+"%";
  $("operation").textContent=f.message;
@@ -23,6 +24,61 @@ function render(){
  $("back").disabled=cursor===0||running;$("next").disabled=cursor===last||running;
  document.querySelectorAll("#code-lines li").forEach((li,i)=>li.classList.toggle("active",i===f.line));
 }
+function cancelTileAnimations(){
+ for(const animation of tileAnimations)animation.cancel();
+ tileAnimations=[];
+}
+function prepareNumberTiles(){
+ const panel=$("number-panel"),grid=$("number-grid");
+ panel.hidden=!customMode;$("number-buffer").hidden=true;
+ $("input-mode").textContent=customMode?"Custom array active":"Generated array active";
+ grid.replaceChildren();numberTiles=[];
+ if(!customMode)return;
+ numberTiles=source.map((value,i)=>{
+  const slot=document.createElement("div");slot.className="number-slot";slot.setAttribute("role","listitem");
+  const index=document.createElement("span");index.className="number-index";index.textContent=i;
+  const tile=document.createElement("div");tile.className="number-tile";tile.textContent=value;
+  slot.append(index,tile);grid.append(slot);return tile;
+ });
+ $("number-source").textContent="Custom · "+source.length+" values";
+}
+function animateTile(tile,fromRect,arc,duration){
+ if(typeof tile.animate!=="function"||typeof tile.getBoundingClientRect!=="function"||!fromRect)return;
+ const to=tile.getBoundingClientRect(),dx=fromRect.left-to.left,dy=fromRect.top-to.top;
+ if(Math.abs(dx)+Math.abs(dy)<1)return;
+ const animation=tile.animate([
+  {transform:"translate("+dx+"px,"+dy+"px)",zIndex:3},
+  {transform:"translate("+(dx*.5)+"px,"+(dy*.5+arc)+"px)",zIndex:3},
+  {transform:"translate(0,0)",zIndex:3}
+ ],{duration,easing:"cubic-bezier(.2,.7,.3,1)"});
+ tileAnimations.push(animation);
+}
+function renderNumberTiles(f){
+ if(!customMode){previousCursor=cursor;return;}
+ const moved=previousCursor!==null&&previousCursor!==cursor;
+ const forward=moved&&cursor===previousCursor+1,backward=moved&&cursor===previousCursor-1;
+ const motion=forward?f.motion:backward?frames[previousCursor].motion:null;
+ if(moved)cancelTileAnimations();
+ const rects=motion&&motion.type==="swap"&&typeof numberTiles[0]?.getBoundingClientRect==="function"?numberTiles.map(t=>t.getBoundingClientRect()):null;
+ const done=new Set(f.done),active=new Set(f.indices);
+ const swapped=motion?.type==="swap"&&moved?new Set([motion.from,motion.to]):null;
+ const writeTarget=motion?.type==="write"&&moved?motion.to:-1;
+ numberTiles.forEach((tile,i)=>{
+  tile.textContent=f.values[i];tile.className="number-tile "+(swapped?.has(i)||i===writeTarget?"change":active.has(i)&&f.kind!=="done"?f.kind:done.has(i)?"done":"");
+  tile.setAttribute("aria-label","Index "+i+": "+f.values[i]);
+ });
+ $("number-grid").setAttribute("aria-label","Current array: "+f.values.join(", "));
+ $("number-buffer").hidden=!(f.motion?.type==="write"&&algorithm==="merge");
+ if(!$("number-buffer").hidden){$("buffer-value").textContent=f.motion.value;$("buffer-target").textContent="→ index "+f.motion.to;}
+ $("number-action").textContent=cursor===0?"Original input order":backward&&motion?.type==="swap"?"Undo swap at indices "+motion.from+" and "+motion.to:backward&&motion?.type==="write"?"Undo write at index "+motion.to+"; restore "+motion.previous:f.message;
+ const reduced=typeof window.matchMedia==="function"&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+ if(moved&&!reduced){
+  const speed=speedLevels[Number($("speed").value)],duration=running?Math.min(400,Math.max(25,260/speed)*.85):320;
+  if(swapped&&rects){animateTile(numberTiles[motion.from],rects[motion.to],-14,duration);animateTile(numberTiles[motion.to],rects[motion.from],14,duration);}
+  else if(forward&&motion?.type==="write"&&typeof $("buffer-value").getBoundingClientRect==="function"){animateTile(numberTiles[motion.to],$("buffer-value").getBoundingClientRect(),-7,duration);}
+ }
+ previousCursor=cursor;
+}
 function updateGuide(){
  const a=algorithms[algorithm];$("chart-title").textContent=a.name;$("guide-title").textContent=a.name;$("guide-description").textContent=a.description;
  for(const k of ["best","average","worst","space"])$(k).textContent=a[k];
@@ -31,11 +87,11 @@ function updateGuide(){
  for(const btn of $("algorithms").children)btn.setAttribute("aria-pressed",String(btn.dataset.algorithm===algorithm));
 }
 function pause(){running=false;clearTimeout(timer);timer=null;}
-function tick(){if(!running)return;const speed=speedLevels[Number($("speed").value)],batch=speed===8?12:speed===4?4:1;cursor=Math.min(frames.length-1,cursor+batch);if(cursor===frames.length-1)pause();render();if(running)timer=setTimeout(tick,Math.max(14,150/speed));}
+function tick(){if(!running)return;const speed=speedLevels[Number($("speed").value)],batch=customMode?1:speed===8?12:speed===4?4:1;cursor=Math.min(frames.length-1,cursor+batch);if(cursor===frames.length-1)pause();render();if(running)timer=setTimeout(tick,customMode?Math.max(25,260/speed):Math.max(14,150/speed));}
 function toggle(){if(running){pause();render();return;}if(cursor===frames.length-1)cursor=0;running=true;render();timer=setTimeout(tick,0);}
 function step(delta){pause();cursor=Math.max(0,Math.min(frames.length-1,cursor+delta));render();}
-function regenerate(){source=generateArray(Number($("size").value),$("preset").value);$("custom-error").textContent="";prepare();}
-function applyCustom(){try{source=parseArray($("custom").value);$("size").value=source.length;$("size-value").textContent=source.length;$("custom-error").textContent="";prepare();}catch(e){$("custom-error").textContent=e.message;}}
+function regenerate(){customMode=false;$("custom").value="";source=generateArray(Number($("size").value),$("preset").value);$("custom-error").textContent="";prepare();}
+function applyCustom(){if(!$("custom").value.trim()){if(customMode)regenerate();else $("custom-error").textContent="";return;}try{source=parseArray($("custom").value);customMode=true;$("size").value=source.length;$("size-value").textContent=source.length;$("custom-error").textContent="";prepare();}catch(e){$("custom-error").textContent=e.message;}}
 for(const [id,a] of Object.entries(algorithms)){const b=document.createElement("button");b.className="algorithm-btn";b.type="button";b.dataset.algorithm=id;const name=document.createElement("strong");name.textContent=a.name;const avg=document.createElement("small");avg.textContent="Avg. "+a.average;b.append(name,avg);b.addEventListener("click",()=>{algorithm=id;prepare();});$("algorithms").append(b);}
 $("play").addEventListener("click",toggle);$("back").addEventListener("click",()=>step(-1));$("next").addEventListener("click",()=>step(1));$("reset").addEventListener("click",()=>{pause();cursor=0;render();});$("generate").addEventListener("click",regenerate);$("preset").addEventListener("change",regenerate);
 $("size").addEventListener("input",()=>{$("size-value").textContent=$("size").value;});$("size").addEventListener("change",regenerate);

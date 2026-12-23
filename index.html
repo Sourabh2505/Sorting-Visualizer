@@ -24,6 +24,12 @@
         <div class="chart-header"><div><span class="eyebrow">VISUALIZATION</span><h2 id="chart-title">Bubble Sort</h2></div><span class="status" id="status" role="status"><span class="status-dot"></span><span id="status-text">Ready</span></span></div>
         <div class="chart-wrap"><div class="chart-grid" aria-hidden="true"></div><div class="chart" id="chart" aria-label="Array of bars" role="img"></div></div>
         <div class="chart-footer"><div class="legend"><span><i class="plain"></i>Unsorted</span><span><i class="compare"></i>Comparing</span><span><i class="change"></i>Moving</span><span><i class="pivot"></i>Selected</span><span><i class="done"></i>Sorted</span></div><span id="array-caption">32 elements</span></div>
+        <section id="number-panel" class="number-panel" hidden aria-label="Custom array visualization">
+          <div class="number-header"><div><h3>Number movement</h3><p>Watch the actual values move between indexed positions.</p></div><span id="number-source" class="number-source">Custom array</span></div>
+          <div id="number-buffer" class="number-buffer" hidden><span>Merge buffer</span><strong id="buffer-value"></strong><span id="buffer-target"></span></div>
+          <div id="number-grid" class="number-grid" role="list" aria-label="Current array"></div>
+          <div id="number-action" class="number-action">Original input order</div>
+        </section>
         <div class="progress-track"><div id="progress-fill"></div></div>
         <div class="progress-caption"><span id="step-text">Step 0 of 0</span><span id="progress-text">0%</span></div>
         <div class="transport"><button class="secondary" id="back" title="Previous step (Left arrow)" aria-label="Previous step">◀ Step</button><button class="primary" id="play">▶ Start sorting</button><button class="secondary" id="next" title="Next step (Right arrow)" aria-label="Next step">Step ▶</button><button class="secondary reset" id="reset" title="Reset (R)">↻ Reset</button></div>
@@ -35,7 +41,7 @@
         <div class="setting"><div class="label-row"><label for="size">Array size</label><output id="size-value" for="size">32</output></div><input type="range" id="size" min="5" max="100" value="32"><div class="range-ends"><span>5</span><span>100</span></div></div>
         <div class="setting"><div class="label-row"><label for="speed">Animation speed</label><output id="speed-value" for="speed">1×</output></div><input type="range" id="speed" min="0" max="6" value="3"><div class="range-ends"><span>Slower</span><span>Faster</span></div></div>
         <button id="generate" class="secondary full">⤨ Generate new array</button>
-        <div class="custom"><label for="custom">Custom array</label><div class="custom-input"><input id="custom" type="text" placeholder="e.g. 42, 8, 19, 3, 72" autocomplete="off" aria-describedby="custom-error"><button id="apply" class="secondary">Apply</button></div><p class="hint">5–100 integers, from 1 to 999.</p><p id="custom-error" role="alert"></p></div>
+        <div class="custom"><label for="custom">Custom array</label><div class="custom-input"><input id="custom" type="text" placeholder="e.g. 42, 8, 19, 3, 72" autocomplete="off" aria-describedby="custom-error"><button id="apply" class="secondary">Apply</button></div><p class="hint">5–100 integers, from 1 to 999. Apply to see animated number tiles. Generate a new array to return to bars only.</p><p id="input-mode" class="input-mode">Generated array active</p><p id="custom-error" role="alert"></p></div>
         <div class="keyboard"><span>Keyboard shortcuts</span><div><kbd>Space</kbd> Play / pause <kbd>←</kbd><kbd>→</kbd> Step <kbd>R</kbd> Reset</div></div>
       </aside>
     </div>

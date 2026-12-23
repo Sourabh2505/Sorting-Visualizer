@@ -12,16 +12,16 @@ function buildTrace(input,id){
  if(!algorithms[id])throw new Error("Unknown algorithm");
  const a=input.slice(),n=a.length,done=new Set(),frames=[];
  let comparisons=0,swaps=0,writes=0;
- function frame(kind,indices,line,message){frames.push({values:a.slice(),done:[...done],kind,indices,line,message,comparisons,swaps,writes});}
+ function frame(kind,indices,line,message,motion=null){frames.push({values:a.slice(),done:[...done],kind,indices,line,message,comparisons,swaps,writes,motion});}
  function compare(i,j,line,message){comparisons++;frame("compare",[i,j],line,message||("Compare "+a[i]+" and "+a[j]+"."));}
- function swap(i,j,line){if(i===j)return;const x=a[i],y=a[j];[a[i],a[j]]=[a[j],a[i]];swaps++;writes+=2;frame("change",[i,j],line,"Swap "+x+" and "+y+".");}
+ function swap(i,j,line){if(i===j)return;const x=a[i],y=a[j];[a[i],a[j]]=[a[j],a[i]];swaps++;writes+=2;frame("change",[i,j],line,"Swap "+x+" and "+y+".",{type:"swap",from:i,to:j,first:x,second:y});}
  function finish(i,line){done.add(i);frame("done",[i],line,a[i]+" is in its final position.");}
  function finishAll(line){for(let i=0;i<n;i++)done.add(i);frame("done",[],line,"Sorting complete. All "+n+" elements are in ascending order.");}
  frame("plain",[],-1,"Ready. Start sorting or step through the operations.");
  if(id==="bubble"){for(let end=n-1;end>0;end--){let changed=false;for(let i=0;i<end;i++){compare(i,i+1,3);if(a[i]>a[i+1]){swap(i,i+1,4);changed=true;}}finish(end,5);if(!changed){break;}}finishAll(6);}
  if(id==="selection"){for(let i=0;i<n;i++){let min=i;frame("pivot",[min],1,"Select "+a[min]+" as the current minimum.");for(let j=i+1;j<n;j++){compare(j,min,3);if(a[j]<a[min]){min=j;frame("pivot",[min],3,"New minimum: "+a[min]+".");}}swap(i,min,4);finish(i,5);}finishAll(5);}
  if(id==="insertion"){for(let i=1;i<n;i++){let j=i;frame("pivot",[j],1,"Insert "+a[j]+" into the sorted prefix.");while(j>0){compare(j-1,j,2);if(a[j-1]<=a[j])break;swap(j-1,j,3);j--;}}finishAll(5);}
- if(id==="merge"){function sort(lo,hi){if(lo>=hi)return;const mid=Math.floor((lo+hi)/2);frame("pivot",[lo,hi],2,"Split positions "+(lo+1)+"–"+(hi+1)+".");sort(lo,mid);sort(mid+1,hi);let i=lo,j=mid+1,buf=[];while(i<=mid&&j<=hi){compare(i,j,4);buf.push(a[i]<=a[j]?a[i++]:a[j++]);}while(i<=mid)buf.push(a[i++]);while(j<=hi)buf.push(a[j++]);for(let k=0;k<buf.length;k++){a[lo+k]=buf[k];writes++;frame("change",[lo+k],6,"Write "+buf[k]+" to position "+(lo+k+1)+".");}}sort(0,n-1);finishAll(7);}
+ if(id==="merge"){function sort(lo,hi){if(lo>=hi)return;const mid=Math.floor((lo+hi)/2);frame("pivot",[lo,hi],2,"Split positions "+(lo+1)+"–"+(hi+1)+".");sort(lo,mid);sort(mid+1,hi);let i=lo,j=mid+1,buf=[];while(i<=mid&&j<=hi){compare(i,j,4);buf.push(a[i]<=a[j]?a[i++]:a[j++]);}while(i<=mid)buf.push(a[i++]);while(j<=hi)buf.push(a[j++]);for(let k=0;k<buf.length;k++){const previous=a[lo+k];a[lo+k]=buf[k];writes++;frame("change",[lo+k],6,"Write "+buf[k]+" from the merge buffer to position "+(lo+k+1)+".",{type:"write",to:lo+k,value:buf[k],previous});}}sort(0,n-1);finishAll(7);}
  if(id==="quick"){function sort(lo,hi){if(lo>hi)return;if(lo===hi){finish(lo,1);return;}const p=a[hi];let i=lo;frame("pivot",[hi],2,"Choose "+p+" as the pivot.");for(let j=lo;j<hi;j++){compare(j,hi,3,"Compare "+a[j]+" with pivot "+p+".");if(a[j]<p){swap(i,j,4);i++;}}swap(i,hi,5);finish(i,5);sort(lo,i-1);sort(i+1,hi);}sort(0,n-1);finishAll(6);}
  return frames;
 }

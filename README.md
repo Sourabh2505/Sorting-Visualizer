@@ -13,7 +13,7 @@ An interactive learning tool for exploring classic sorting algorithms. Compare t
 - Live comparison, swap, array-write, finalized-element, and trace-progress counters.
 - Seven animation speeds from 0.25× to 8×. High speeds batch operations for faster playback; manual stepping visits each operation.
 - Random, descending, nearly sorted, sorted, and few-unique-value input patterns.
-- Custom arrays of 5–100 integers (1–999) with input validation.
+- Custom arrays of 5–100 integers (1–999) with validation and animated, indexed number tiles. Swap animations move the actual numeric values; merge writes show the temporary buffer. Generated arrays retain the original bar-only display.
 - Algorithm descriptions, time and space complexity, stability tags, and highlighted pseudocode.
 - Responsive interface, dark/light theme, keyboard shortcuts, and reduced-motion support.
 - Static HTML, CSS, and JavaScript; no backend or build process required.
@@ -34,7 +34,7 @@ Complexities describe the underlying sorting logic and exclude the stored visual
 
 Open the live demo, or clone/download this repository and open `index.html` in a modern browser.
 
-Choose an algorithm and input pattern. Use the sliders to adjust size and playback speed, then start sorting. Pause at any moment and use the step buttons to inspect individual operations. Reset restores the original input, making it easy to compare algorithms on the same data.
+Choose an algorithm and input pattern. Use the sliders to adjust size and playback speed, then start sorting. Pause at any moment and use the step buttons to inspect individual operations. Reset restores the original input, making it easy to compare algorithms on the same data. Apply a custom array to reveal the numeric movement panel (including duplicate values and reverse steps); Generate new array switches back to bars only. Custom mode plays every operation, including at the highest speed, to preserve the sequence.
 
 Keyboard shortcuts (when focus is outside a control): **Space** play/pause, **←/→** step, **R** reset.
 
