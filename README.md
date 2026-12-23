@@ -2,6 +2,10 @@
 
 An interactive browser-based learning tool that demonstrates how classic sorting algorithms arrange data. Animated bars represent array elements, making comparisons, swaps and the progression of each algorithm easier to understand.
 
+**Live Demo:** [Sorting Visualizer](https://sourabh2505.github.io/Sorting-Visualizer/)
+
+**Source Code:** [GitHub Repository](https://github.com/Sourabh2505/Sorting-Visualizer)
+
 ## Features
 
 - Visualize Bubble, Selection, Insertion, Merge and Quick Sort.
