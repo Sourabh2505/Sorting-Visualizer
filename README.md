@@ -57,5 +57,3 @@ Choose an algorithm, array size and speed. Select **Generate array** and click *
 ## Author
 
 **Sourabh** — [GitHub](https://github.com/Sourabh2505)
-
-An earlier copy of this project was hosted at [RaviB20313/Sorting-Visualizer](https://github.com/RaviB20313/Sorting-Visualizer). The author credit in this repository reflects the project owner's supplied attribution.
