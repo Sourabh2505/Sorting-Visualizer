@@ -1,44 +1,42 @@
-# Sorting Visualizer
+# SortLab — Interactive Sorting Visualizer
 
-An interactive browser-based learning tool that demonstrates how classic sorting algorithms arrange data. Animated bars represent array elements, making comparisons, swaps and the progression of each algorithm easier to understand.
+An interactive learning tool for exploring classic sorting algorithms. Compare their behavior on different input patterns, inspect each operation, and track the work performed in real time.
 
-**Live Demo:** [Sorting Visualizer](https://sourabh2505.github.io/Sorting-Visualizer/)
+**Live Demo:** [Open SortLab](https://sourabh2505.github.io/Sorting-Visualizer/)
 
 **Source Code:** [GitHub Repository](https://github.com/Sourabh2505/Sorting-Visualizer)
 
 ## Features
 
-- Visualize Bubble, Selection, Insertion, Merge and Quick Sort.
-- Generate randomized arrays containing 5 to 100 elements.
-- Adjust animation speed from 0.5× to 4×.
-- Follow active elements, selected minima/pivots and sorted elements through color-coded bars.
-- Runs directly in a web browser without a backend or build step.
+- Five instrumented sorting algorithms: Bubble, Selection, Insertion, Merge, and Quick Sort.
+- Play, pause, resume, step forward, step backward, reset, and replay.
+- Live comparison, swap, array-write, finalized-element, and trace-progress counters.
+- Seven animation speeds from 0.25× to 8×. High speeds batch operations for faster playback; manual stepping visits each operation.
+- Random, descending, nearly sorted, sorted, and few-unique-value input patterns.
+- Custom arrays of 5–100 integers (1–999) with input validation.
+- Algorithm descriptions, time and space complexity, stability tags, and highlighted pseudocode.
+- Responsive interface, dark/light theme, keyboard shortcuts, and reduced-motion support.
+- Static HTML, CSS, and JavaScript; no backend or build process required.
 
-## Algorithms and complexity
+## Algorithm complexity
 
 | Algorithm | Best time | Average time | Worst time | Auxiliary space |
 | --- | --- | --- | --- | --- |
-| Bubble Sort | O(n²) | O(n²) | O(n²) | O(1) |
+| Bubble Sort (early exit) | O(n) | O(n²) | O(n²) | O(1) |
 | Selection Sort | O(n²) | O(n²) | O(n²) | O(1) |
 | Insertion Sort | O(n) | O(n²) | O(n²) | O(1) |
 | Merge Sort | O(n log n) | O(n log n) | O(n log n) | O(n) |
-| Quick Sort | O(n log n) | O(n log n) | O(n²) | O(log n) average, O(n) worst |
+| Quick Sort (last-element pivot) | O(n log n) | O(n log n) | O(n²) | O(log n) average, O(n) worst |
 
-Complexities describe the implemented sorting logic, excluding browser rendering and animation delays. Bubble Sort does not use an early-exit optimization.
+Complexities describe the underlying sorting logic and exclude the stored visualization snapshots, which enable backward stepping. A swap counts as two array writes; merge-buffer construction is not counted as a write to the displayed array.
 
-## Technology stack
+## Getting started
 
-- HTML5: interface structure
-- CSS3: responsive layout, bar styling and visual states
-- JavaScript (ES6+): sorting logic, event handling and asynchronous animations
+Open the live demo, or clone/download this repository and open `index.html` in a modern browser.
 
-## Run locally
+Choose an algorithm and input pattern. Use the sliders to adjust size and playback speed, then start sorting. Pause at any moment and use the step buttons to inspect individual operations. Reset restores the original input, making it easy to compare algorithms on the same data.
 
-1. Download the repository or clone it using GitHub's **Code** menu.
-2. Open the downloaded project folder.
-3. Open `index.html` in a modern browser.
-
-Choose an algorithm, array size and speed. Select **Generate array** and click **Sort** to begin the visualization. Let the current animation finish before starting another run or generating a new array.
+Keyboard shortcuts (when focus is outside a control): **Space** play/pause, **←/→** step, **R** reset.
 
 ## Project structure
 
@@ -51,12 +49,25 @@ Choose an algorithm, array size and speed. Select **Generate array** and click *
 │   ├── app.js
 │   ├── helper.js
 │   └── sort-algorithms.js
+├── tests/
+│   ├── algorithms.test.js
+│   └── ui.test.js
 └── README.md
 ```
 
-- `app.js`: UI events, random array generation and algorithm selection.
-- `helper.js`: timing, comparisons, swaps and visual state changes.
-- `sort-algorithms.js`: implementations of the five sorting algorithms.
+- **app.js** — interface state, playback, themes, rendering and controls.
+- **helper.js** — input patterns and custom-array validation.
+- **sort-algorithms.js** — instrumented sorting implementations and operation snapshots.
+
+## Tests
+
+With Node.js 18 or newer, run:
+
+```sh
+node --test tests/*.test.js
+```
+
+Tests cover all five algorithms with sorted, reversed, duplicate-heavy, mixed and 100-element arrays, plus input validation, array generation, and playback state transitions in a simulated DOM.
 
 ## Author
 
